@@ -15,13 +15,20 @@
     sections.forEach((section) => {
       const sectionTop = section.offsetTop - 120;
       const sectionHeight = section.clientHeight;
-      if (pageYOffset >= sectionTop && pageYOffset < sectionTop + sectionHeight) {
+
+      // Add a small buffer so the "active" state doesn't get stuck
+      // when sections are short or layout shifts slightly.
+      const buffer = 200;
+
+      if (pageYOffset >= sectionTop && pageYOffset < sectionTop + sectionHeight + buffer) {
         current = section.getAttribute("id");
       }
     });
+
     navLinks.forEach((link) => {
       link.classList.remove("active");
-      if (link.getAttribute("href").includes(current)) {
+      const href = link.getAttribute("href"); // e.g. "#Contact"
+      if (current && href === `#${current}`) {
         link.classList.add("active");
       }
     });
@@ -37,21 +44,24 @@
     if (navbar.classList.contains("active")) {
       navIcon.classList.remove("fa-bars");
       navIcon.classList.add("fa-xmark");
+      navToggle.setAttribute("aria-expanded", "true");
       document.body.style.overflow = "hidden";
     } else {
       navIcon.classList.remove("fa-xmark");
       navIcon.classList.add("fa-bars");
+      navToggle.setAttribute("aria-expanded", "false");
       document.body.style.overflow = "auto";
     }
   });
 
-  // Hide navbar when clicking a link (for mobile UX)
+  // Hide navbar when clicking a link on mobile.
   navLinks.forEach(link => {
     link.addEventListener("click", () => {
-      if (window.innerWidth <= 995) {
+      if (window.innerWidth <= 768) {
         navbar.classList.remove("active");
         navIcon.classList.remove("fa-xmark");
         navIcon.classList.add("fa-bars");
+        navToggle.setAttribute("aria-expanded", "false");
         document.body.style.overflow = "auto";
       }
     });
@@ -74,5 +84,60 @@
     animatedEls.forEach(el => el.classList.add('in-view'));
   }
 
+  const contactForm = document.getElementById("contact-form");
+  const toastMessage = document.getElementById("toast-message");
 
-  
+  const showToast = (message, type = "success") => {
+    if (!toastMessage) return;
+
+    toastMessage.textContent = message;
+    toastMessage.className = `toast-message show ${type}`;
+
+    window.clearTimeout(showToast.timeoutId);
+    showToast.timeoutId = window.setTimeout(() => {
+      toastMessage.className = "toast-message";
+    }, 3500);
+  };
+
+  if (contactForm) {
+    contactForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (window.location.protocol === "file:") {
+        showToast("Please open this page through a web server to send mail.", "error");
+        return;
+      }
+
+      const submitButton = contactForm.querySelector(".btn-send");
+      const formData = new FormData(contactForm);
+
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "SENDING...";
+      }
+
+      try {
+        const response = await fetch(contactForm.action, {
+          method: "POST",
+          body: formData,
+          headers: {
+            Accept: "application/json"
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error("Mail submission failed");
+        }
+
+        contactForm.reset();
+        showToast("mail send successfully", "success");
+      } catch (error) {
+        showToast("Mail not sent. Please try again after hosting the site.", "error");
+      } finally {
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = "SEND";
+        }
+      }
+    });
+  }
