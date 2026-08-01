@@ -194,9 +194,9 @@ export default function Hero() {
                 {/* Profile Image */}
                 <div className="relative overflow-hidden rounded-xl aspect-[4/5] group-hover:scale-[1.01] transition-transform duration-500">
                   <img
-                    src="rajan_2.jpg"
+                    src="/profile.jpg"
                     alt="Raja Anjan R.E - Software Engineer"
-                    className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-700"
+                    className="w-full h-full object-cover rounded-2xl"
                     loading="eager"
                   />
                   {/* Subtle overlay gradient */}
